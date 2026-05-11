@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block title %}Edit Item - Store{% endblock %}
+{% block content %}
+<div class="animate-in">
+  <div class="page-header">
+    <a href="{{ url_for('store.index') }}" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i></a>
+    <h2 class="page-title"><span>Edit</span> Item</h2>
+    <div style="width:40px;"></div>
+  </div>
+  <div class="card">
+    <form method="POST">
+      <div class="form-group">
+        <label class="form-label">Item Name</label>
+        <input type="text" name="name" class="form-control" value="{{ item.name }}" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Unit Price (Rs.)</label>
+        <input type="number" name="unit_price" class="form-control" value="{{ item.unit_price }}" step="0.01" min="0" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Current Quantity</label>
+        <input type="number" name="qty" class="form-control" value="{{ item.qty }}" min="0" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Max Order Level</label>
+        <input type="number" name="max_order_level" class="form-control" value="{{ item.max_order_level }}" min="1" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Re-Order Level</label>
+        <input type="number" name="reorder_level" class="form-control" value="{{ item.reorder_level }}" min="1" required>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block btn-lg">
+        <i class="fas fa-save"></i> Update Item
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

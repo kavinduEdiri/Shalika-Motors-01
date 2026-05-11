@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Repair Center{% endblock %}
+{% block content %}
+<div class="animate-in">
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">🔧 <span>Repair Center</span></h2>
+      <p style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">{{ queue|length }} in queue</p>
+    </div>
+    <a href="{{ url_for('repair.add_vehicle') }}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Add</a>
+  </div>
+
+  <div class="section-title"><i class="fas fa-clock"></i> Repair Queue</div>
+  {% for repair in queue %}
+  <div class="queue-card {{ repair.status }}">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+      <div style="flex:1;">
+        <div class="queue-vehicle">{{ repair.vehicle_no }} · {{ repair.vehicle_type }}</div>
+        <div class="queue-meta"><i class="fas fa-user" style="width:14px;"></i> {{ repair.owner_name }} {% if repair.owner_phone %}· <i class="fas fa-phone"></i> {{ repair.owner_phone }}{% endif %}</div>
+        <div class="queue-meta" style="margin-top:2px;"><i class="fas fa-wrench" style="width:14px;"></i> {{ repair.mechanic or 'Unassigned' }}</div>
+        <div style="font-size:0.78rem; color:var(--text-secondary); margin-top:6px; background:var(--bg2); padding:6px 10px; border-radius:6px;">{{ repair.issue_description[:80] }}{% if repair.issue_description|length > 80 %}...{% endif %}</div>
+        {% if repair.store_items_used %}
+        <div style="margin-top:6px; font-size:0.75rem; color:var(--text-muted);">
+          <i class="fas fa-boxes"></i> Parts:
+          {% for item in repair.store_items_used %}
+          <span style="background:var(--primary-bg); color:var(--primary); border-radius:4px; padding:1px 6px; margin:1px; display:inline-block; font-size:0.7rem; font-weight:600;">{{ item.name }} ×{{ item.qty }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <div class="queue-meta" style="margin-top:4px;"><i class="fas fa-clock" style="width:14px;"></i> {{ repair.created_at.strftime('%d %b %Y %I:%M %p') if repair.created_at else '' }}</div>
+      </div>
+      <span class="badge badge-{{ repair.status }}" style="flex-shrink:0; margin-left:8px;">{{ repair.status.replace('_',' ').title() }}</span>
+    </div>
+    <div class="queue-actions">
+      {% if repair.status == 'pending' %}
+      <form method="POST" action="{{ url_for('repair.update_status', repair_id=repair._id|string) }}" style="display:inline;">
+        <input type="hidden" name="status" value="in_progress">
+        <button type="submit" class="btn btn-info btn-sm"><i class="fas fa-play"></i> Start Repair</button>
+      </form>
+      {% endif %}
+      {% if repair.status == 'in_progress' %}
+      <button class="btn btn-secondary btn-sm" onclick="showItemModal('{{ repair._id }}')"><i class="fas fa-plus-circle"></i> Add Parts</button>
+      <a href="{{ url_for('repair.generate_bill', repair_id=repair._id|string) }}" class="btn btn-success btn-sm"><i class="fas fa-receipt"></i> Generate Bill</a>
+      {% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div class="card" style="text-align:center; padding:40px;">
+    <div style="font-size:3rem; margin-bottom:10px;">✅</div>
+    <p style="color:var(--text-muted);">No vehicles in repair queue!</p>
+  </div>
+  {% endfor %}
+
+  {% if completed %}
+  <div class="section-title" style="margin-top:8px;"><i class="fas fa-check-circle" style="color:var(--success);"></i> Recently Completed</div>
+  {% for repair in completed %}
+  <div class="queue-card completed">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div class="queue-vehicle">{{ repair.vehicle_no }} · {{ repair.vehicle_type }}</div>
+        <div class="queue-meta">{{ repair.owner_name }} · {{ repair.completed_at.strftime('%d %b %Y') if repair.completed_at else '' }}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-weight:800; color:var(--success); font-family:'Outfit',sans-serif; font-size:1rem;">Rs. {{ '{:,.2f}'.format(repair.total_amount or 0) }}</div>
+        <span class="badge badge-completed">Done</span>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+  {% endif %}
+</div>
+
+<!-- ADD PARTS MODAL -->
+<div id="itemModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.5); z-index:200; align-items:flex-end;">
+  <div style="background:var(--surface); border-radius:20px 20px 0 0; padding:24px 20px; width:100%; max-height:70vh; overflow-y:auto; box-shadow:0 -8px 40px rgba(0,0,0,0.15);">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <h3 style="font-family:'Outfit',sans-serif; font-size:1.1rem;">Add Parts from Store</h3>
+      <button onclick="closeItemModal()" style="background:var(--bg2); border:none; width:32px; height:32px; border-radius:50%; cursor:pointer; font-size:1rem; color:var(--text-secondary);">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Select Item</label>
+      <select id="modalItemId" class="form-control"><option>Loading...</option></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Quantity</label>
+      <input type="number" id="modalQty" class="form-control" value="1" min="1">
+    </div>
+    <button class="btn btn-primary btn-block" onclick="submitItem()"><i class="fas fa-plus"></i> Add to Repair</button>
+  </div>
+</div>
+
+{% block scripts %}
+<script>
+let currentRepairId = '';
+async function showItemModal(repairId) {
+  currentRepairId = repairId;
+  document.getElementById('itemModal').style.display = 'flex';
+  const res = await fetch('/repair/api/store-items');
+  const items = await res.json();
+  const sel = document.getElementById('modalItemId');
+  sel.innerHTML = items.length ? items.map(i=>`<option value="${i._id}">${i.name} (${i.qty} in stock) — Rs.${i.unit_price}</option>`).join('') : '<option>No items in stock</option>';
+}
+function closeItemModal() { document.getElementById('itemModal').style.display='none'; }
+async function submitItem() {
+  const itemId = document.getElementById('modalItemId').value;
+  const qty = document.getElementById('modalQty').value;
+  const fd = new FormData(); fd.append('item_id',itemId); fd.append('qty',qty);
+  const res = await fetch(`/repair/add-items/${currentRepairId}`,{method:'POST',body:fd});
+  const data = await res.json();
+  if(data.success){closeItemModal();location.reload();}
+  else alert(data.message||'Failed to add item');
+}
+</script>
+{% endblock %}
+{% endblock %}

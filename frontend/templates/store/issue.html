@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Issue Items - Store{% endblock %}
+{% block content %}
+<div class="animate-in">
+  <div class="page-header">
+    <a href="{{ url_for('store.index') }}" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i></a>
+    <h2 class="page-title">Issue <span>Items</span></h2>
+    <div style="width:40px;"></div>
+  </div>
+
+  <div class="card">
+    <form method="POST" id="issueForm">
+      <div class="form-group">
+        <label class="form-label">Customer / Purpose</label>
+        <input type="text" name="customer" class="form-control" placeholder="Customer name or purpose" value="Walk-in">
+      </div>
+
+      <div class="section-title"><i class="fas fa-boxes"></i> Select Items</div>
+      <div id="itemsList">
+        <div class="item-row" id="row-0">
+          <div style="flex:1;">
+            <select name="item_id[]" class="form-control" onchange="updatePrice(this)" required>
+              <option value="">Select Item</option>
+              {% for item in items %}
+              <option value="{{ item._id }}" data-price="{{ item.unit_price }}" data-stock="{{ item.qty }}">
+                {{ item.name }} ({{ item.qty }} in stock)
+              </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div>
+            <input type="number" name="qty[]" class="form-control item-qty-input" placeholder="Qty" min="1" value="1" onchange="calcTotal()">
+          </div>
+          <div style="min-width:70px; text-align:right; font-weight:700; font-size:0.9rem; color:var(--primary);" class="subtotal">Rs. 0</div>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-secondary btn-sm" style="margin-top:10px; width:100%;" onclick="addRow()">
+        <i class="fas fa-plus"></i> Add Another Item
+      </button>
+
+      <div style="margin-top:16px; padding-top:16px; border-top:1px dashed var(--border);">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-size:1rem; font-weight:700;">Total Amount:</span>
+          <span id="totalAmount" style="font-size:1.4rem; font-weight:700; color:var(--primary); font-family:'Rajdhani',sans-serif;">Rs. 0.00</span>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-warning btn-block btn-lg" style="margin-top:16px; color:#000;">
+        <i class="fas fa-paper-plane"></i> Generate Bill
+      </button>
+    </form>
+  </div>
+
+  <script>
+    const items = {{ items | tojson }};
+    let total = 0;
+
+    function updatePrice(sel) {
+      const row = sel.closest('.item-row');
+      const opt = sel.options[sel.selectedIndex];
+      const price = parseFloat(opt.dataset.price || 0);
+      const stock = parseInt(opt.dataset.stock || 0);
+      const qtyInput = row.querySelector('input[name="qty[]"]');
+      qtyInput.max = stock;
+      calcTotal();
+    }
+
+    function calcTotal() {
+      total = 0;
+      document.querySelectorAll('.item-row').forEach(row => {
+        const sel = row.querySelector('select');
+        const qty = parseInt(row.querySelector('input').value || 0);
+        const opt = sel.options[sel.selectedIndex];
+        const price = parseFloat(opt?.dataset?.price || 0);
+        const sub = price * qty;
+        row.querySelector('.subtotal').textContent = 'Rs. ' + sub.toFixed(2);
+        total += sub;
+      });
+      document.getElementById('totalAmount').textContent = 'Rs. ' + total.toFixed(2);
+    }
+
+    function addRow() {
+      const count = document.querySelectorAll('.item-row').length;
+      const div = document.createElement('div');
+      div.className = 'item-row';
+      div.id = 'row-' + count;
+      div.innerHTML = `
+        <div style="flex:1;">
+          <select name="item_id[]" class="form-control" onchange="updatePrice(this)">
+            <option value="">Select Item</option>
+            {% for item in items %}
+            <option value="{{ item._id }}" data-price="{{ item.unit_price }}" data-stock="{{ item.qty }}">{{ item.name }} ({{ item.qty }})</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div><input type="number" name="qty[]" class="form-control item-qty-input" placeholder="Qty" min="1" value="1" onchange="calcTotal()"></div>
+        <div style="min-width:70px; text-align:right; font-weight:700; font-size:0.9rem; color:var(--primary);" class="subtotal">Rs. 0</div>
+        <button type="button" onclick="this.closest('.item-row').remove(); calcTotal();" style="background:transparent; border:none; color:var(--danger); font-size:1.1rem; cursor:pointer;"><i class="fas fa-trash"></i></button>
+      `;
+      document.getElementById('itemsList').appendChild(div);
+    }
+  </script>
+</div>
+{% endblock %}

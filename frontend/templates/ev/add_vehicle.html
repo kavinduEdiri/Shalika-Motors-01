@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}Add EV Vehicle{% endblock %}
+{% block content %}
+<div class="animate-in">
+  <div class="page-header">
+    <a href="{{ url_for('ev.index') }}" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i></a>
+    <h2 class="page-title">Add EV <span style="color:#d500f9;">Vehicle</span></h2>
+    <div style="width:40px;"></div>
+  </div>
+  <div class="card">
+    <form method="POST">
+      <div class="form-group">
+        <label class="form-label">Vehicle Number</label>
+        <input type="text" name="vehicle_no" class="form-control" placeholder="e.g. AB-1234" required style="text-transform:uppercase;">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Vehicle Type</label>
+        <select name="vehicle_type" class="form-control" required onchange="updatePrice(this)">
+          <option value="">Select EV Type</option>
+          {% for p in prices %}
+          <option value="{{ p.vehicle_type }}" data-price="{{ p.price_per_unit }}">{{ p.vehicle_type }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div id="priceInfo" style="display:none; background:rgba(213,0,249,0.1); border:1px solid #d500f9; border-radius:8px; padding:10px 14px; margin-bottom:14px;">
+        <span style="color:#d500f9; font-weight:700; font-size:0.85rem;">Rate: Rs. <span id="priceVal">0</span> per kWh</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Owner Name</label>
+        <input type="text" name="owner_name" class="form-control" placeholder="Owner's name" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Owner Phone</label>
+        <input type="tel" name="owner_phone" class="form-control" placeholder="0771234567">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Units Requested (kWh)</label>
+        <input type="number" name="units_requested" class="form-control" placeholder="e.g. 10" step="0.1" min="0" required oninput="calcEstimate()">
+      </div>
+      <div id="estimateInfo" style="display:none; background:rgba(0,230,118,0.1); border:1px solid var(--success); border-radius:8px; padding:10px 14px; margin-bottom:14px;">
+        <span style="color:var(--success); font-weight:700;">Estimated Cost: Rs. <span id="estimateVal">0</span></span>
+      </div>
+      <button type="submit" class="btn btn-block btn-lg" style="background:#d500f9; color:#fff;">
+        <i class="fas fa-bolt"></i> Add to Charging Queue
+      </button>
+    </form>
+  </div>
+</div>
+<script>
+let currentPrice = 0;
+function updatePrice(sel) {
+  const opt = sel.options[sel.selectedIndex];
+  currentPrice = parseFloat(opt.dataset.price || 0);
+  document.getElementById('priceInfo').style.display = currentPrice ? 'block' : 'none';
+  document.getElementById('priceVal').textContent = currentPrice;
+  calcEstimate();
+}
+function calcEstimate() {
+  const units = parseFloat(document.querySelector('input[name="units_requested"]').value || 0);
+  const est = (units * currentPrice).toFixed(2);
+  document.getElementById('estimateInfo').style.display = units > 0 ? 'block' : 'none';
+  document.getElementById('estimateVal').textContent = est;
+}
+</script>
+{% endblock %}

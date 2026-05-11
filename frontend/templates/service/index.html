@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Service Center{% endblock %}
+{% block content %}
+<div class="animate-in">
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">🚗 <span>Service Center</span></h2>
+      <p style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">{{ queue|length }} in queue</p>
+    </div>
+    <a href="{{ url_for('service.add_vehicle') }}" class="btn btn-success btn-sm"><i class="fas fa-plus"></i> Add</a>
+  </div>
+
+  <div style="display:flex; gap:8px; margin-bottom:14px;">
+    <a href="{{ url_for('service.service_types') }}" class="btn btn-secondary btn-sm"><i class="fas fa-list"></i> Service Types</a>
+  </div>
+
+  <!-- SERVICE PRICES -->
+  <div class="section-title"><i class="fas fa-tags"></i> Service Rates</div>
+  <div class="service-chips">
+    {% for st in service_types %}
+    <div class="service-chip">
+      <span class="chip-cat">{{ st.category }}</span>
+      <span class="chip-name">{{ st.name }}</span>
+      <span class="chip-price">Rs. {{ '{:,.0f}'.format(st.price) }}</span>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="section-title"><i class="fas fa-clock"></i> Service Queue</div>
+  {% for svc in queue %}
+  <div class="queue-card {{ svc.status }}" style="border-left-color:var(--success);">
+    <div style="display:flex; justify-content:space-between; align-items:flex-start;">
+      <div style="flex:1;">
+        <div class="queue-vehicle">{{ svc.vehicle_no }} · {{ svc.vehicle_type }}</div>
+        <div class="queue-meta"><i class="fas fa-user" style="width:14px;"></i> {{ svc.owner_name }}</div>
+        <div style="display:inline-flex; align-items:center; gap:6px; margin-top:6px; background:var(--success-bg); border:1px solid var(--success-light); border-radius:6px; padding:4px 10px;">
+          <span style="font-size:0.8rem; font-weight:700; color:var(--success);">{{ svc.service_type }}</span>
+          <span style="font-size:0.75rem; color:var(--success);">· Rs. {{ '{:,.0f}'.format(svc.base_price) }}</span>
+        </div>
+        <div class="queue-meta" style="margin-top:4px;"><i class="fas fa-wrench" style="width:14px;"></i> {{ svc.mechanic or 'Unassigned' }}</div>
+        {% if svc.store_items_used %}
+        <div style="margin-top:6px; font-size:0.75rem; color:var(--text-muted);">
+          <i class="fas fa-boxes"></i> Parts:
+          {% for item in svc.store_items_used %}
+          <span style="background:var(--primary-bg); color:var(--primary); border-radius:4px; padding:1px 6px; margin:1px; display:inline-block; font-size:0.7rem; font-weight:600;">{{ item.name }} ×{{ item.qty }}</span>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      <span class="badge badge-{{ svc.status }}" style="flex-shrink:0; margin-left:8px;">{{ svc.status.replace('_',' ').title() }}</span>
+    </div>
+    <div class="queue-actions">
+      {% if svc.status == 'pending' %}
+      <form method="POST" action="{{ url_for('service.update_status', service_id=svc._id|string) }}" style="display:inline;">
+        <input type="hidden" name="status" value="in_progress">
+        <button type="submit" class="btn btn-info btn-sm"><i class="fas fa-play"></i> Start</button>
+      </form>
+      {% endif %}
+      {% if svc.status == 'in_progress' %}
+      <button class="btn btn-secondary btn-sm" onclick="showItemModal('{{ svc._id }}')"><i class="fas fa-plus-circle"></i> Add Parts</button>
+      <a href="{{ url_for('service.generate_bill', service_id=svc._id|string) }}" class="btn btn-success btn-sm"><i class="fas fa-receipt"></i> Bill</a>
+      {% endif %}
+    </div>
+  </div>
+  {% else %}
+  <div class="card" style="text-align:center; padding:40px;">
+    <div style="font-size:3rem; margin-bottom:10px;">✅</div>
+    <p style="color:var(--text-muted);">No vehicles in service queue!</p>
+  </div>
+  {% endfor %}
+
+  {% if completed %}
+  <div class="section-title" style="margin-top:8px;"><i class="fas fa-check-circle" style="color:var(--success);"></i> Recently Completed</div>
+  {% for svc in completed %}
+  <div class="queue-card completed" style="border-left-color:var(--success);">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div class="queue-vehicle">{{ svc.vehicle_no }} · {{ svc.vehicle_type }}</div>
+        <div class="queue-meta">{{ svc.owner_name }} · {{ svc.service_type }}</div>
+      </div>
+      <div style="text-align:right;">
+        <div style="font-weight:800; color:var(--success); font-family:'Outfit',sans-serif;">Rs. {{ '{:,.2f}'.format(svc.total_amount or 0) }}</div>
+        <span class="badge badge-completed">Done</span>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+  {% endif %}
+</div>
+
+<!-- ADD PARTS MODAL -->
+<div id="itemModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.5); z-index:200; align-items:flex-end;">
+  <div style="background:var(--surface); border-radius:20px 20px 0 0; padding:24px 20px; width:100%; max-height:70vh; overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+      <h3 style="font-family:'Outfit',sans-serif;">Add Parts from Store</h3>
+      <button onclick="closeItemModal()" style="background:var(--bg2); border:none; width:32px; height:32px; border-radius:50%; cursor:pointer;">✕</button>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Select Item</label>
+      <select id="modalItemId" class="form-control"></select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Quantity</label>
+      <input type="number" id="modalQty" class="form-control" value="1" min="1">
+    </div>
+    <button class="btn btn-success btn-block" onclick="submitItem()"><i class="fas fa-plus"></i> Add to Service</button>
+  </div>
+</div>
+
+{% block scripts %}
+<script>
+let currentServiceId='';
+async function showItemModal(sid){
+  currentServiceId=sid;
+  document.getElementById('itemModal').style.display='flex';
+  const res=await fetch('/store/api/items');
+  const items=await res.json();
+  document.getElementById('modalItemId').innerHTML=items.map(i=>`<option value="${i._id}">${i.name} (${i.qty}) — Rs.${i.unit_price}</option>`).join('');
+}
+function closeItemModal(){document.getElementById('itemModal').style.display='none';}
+async function submitItem(){
+  const fd=new FormData();
+  fd.append('item_id',document.getElementById('modalItemId').value);
+  fd.append('qty',document.getElementById('modalQty').value);
+  const res=await fetch(`/service/add-items/${currentServiceId}`,{method:'POST',body:fd});
+  const data=await res.json();
+  if(data.success){closeItemModal();location.reload();}
+  else alert('Failed to add item');
+}
+</script>
+{% endblock %}
+{% endblock %}

@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Salary Sheet - {{ employee.name }}{% endblock %}
+{% block content %}
+<div class="animate-in">
+  <div class="page-header">
+    <a href="{{ url_for('payroll.index') }}" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i></a>
+    <h2 class="page-title">Pay <span>Sheet</span></h2>
+    <div style="width:40px;"></div>
+  </div>
+
+  <!-- Month selector -->
+  <div class="card" style="padding:12px 14px; margin-bottom:14px;">
+    <form method="GET" style="display:flex; gap:10px; align-items:center;">
+      <label class="form-label" style="margin:0; white-space:nowrap;">Select Month:</label>
+      <input type="month" name="month" class="form-control" value="{{ month }}" style="flex:1;">
+      <button type="submit" class="btn btn-primary btn-sm"><i class="fas fa-search"></i></button>
+    </form>
+  </div>
+
+  <!-- Employee Info -->
+  <div class="emp-card" style="margin-bottom:14px;">
+    <div class="emp-avatar" style="width:52px; height:52px; font-size:1.3rem;">{{ employee.name[0].upper() }}</div>
+    <div class="emp-info">
+      <div class="emp-name" style="font-size:1.1rem;">{{ employee.name }}</div>
+      <div class="emp-role">{{ employee.role.title() }}</div>
+      <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">{{ employee.phone or 'No phone' }}</div>
+    </div>
+  </div>
+
+  <!-- Pay Calculation -->
+  <div class="bill-wrap" style="margin-bottom:14px;">
+    <div class="bill-header" style="text-align:left;">
+      <div style="font-size:1.1rem; font-weight:700; font-family:'Rajdhani',sans-serif; color:var(--primary);">SALARY SHEET</div>
+      <div style="font-size:0.85rem; color:var(--text-muted);">{{ month }}</div>
+    </div>
+    <div class="bill-row"><span style="color:var(--text-muted);">Basic Salary:</span><span>Rs. {{ '{:,.2f}'.format(basic) }}</span></div>
+    <div class="bill-row">
+      <span style="color:var(--text-muted);">Attendance ({{ attendance_count }}/{{ working_days }} days):</span>
+      <span>Rs. {{ '{:,.2f}'.format(att_allowance) }}</span>
+    </div>
+    <div class="bill-row"><span style="color:var(--text-muted);">Service Allowance:</span><span>Rs. {{ '{:,.2f}'.format(svc_allowance) }}</span></div>
+
+    {% if is_super_admin %}
+    <div style="margin:12px 0; padding:12px 0; border-top:1px dashed var(--border);">
+      <form method="POST">
+        <div class="form-group">
+          <label class="form-label" style="color:var(--warning);">⭐ Extra Allowance (Super Admin Only) (Rs.)</label>
+          <input type="number" name="extra" class="form-control" placeholder="0.00" step="0.01" min="0" value="0">
+        </div>
+        <button type="submit" class="btn btn-warning btn-block" style="color:#000;">
+          <i class="fas fa-file-invoice-dollar"></i> Generate Pay Sheet
+        </button>
+      </form>
+    </div>
+    {% endif %}
+
+    <div class="bill-total">
+      <span>NET SALARY</span>
+      <span>Rs. {{ '{:,.2f}'.format(total) }}</span>
+    </div>
+  </div>
+
+  <!-- Attendance Records -->
+  <div class="section-title"><i class="fas fa-calendar-check"></i> Attendance Records ({{ month }})</div>
+  {% if att_records %}
+  <div class="card" style="padding:0; overflow:hidden;">
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Day In</th>
+            <th>Day Out</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in att_records %}
+          <tr>
+            <td>{{ rec.date }}</td>
+            <td style="color:var(--success);">{{ rec.day_start or '—' }}</td>
+            <td style="color:var(--warning);">{{ rec.day_end or '—' }}</td>
+            <td>
+              {% if rec.day_start and rec.day_end %}
+                <span class="badge badge-completed">Full Day</span>
+              {% elif rec.day_start %}
+                <span class="badge badge-in_progress">Partial</span>
+              {% else %}
+                <span class="badge badge-pending">Absent</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+  {% else %}
+  <div class="card" style="text-align:center; padding:20px;">
+    <p style="color:var(--text-muted);">No attendance records for {{ month }}</p>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

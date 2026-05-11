@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Store - Shalika Motors{% endblock %}
+{% block content %}
+<div class="animate-in">
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">🏪 <span>Store</span></h2>
+      <p style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">{{ items|length }} items in inventory</p>
+    </div>
+    <a href="{{ url_for('store.add_item') }}" class="btn btn-primary btn-sm"><i class="fas fa-plus"></i> Add Item</a>
+  </div>
+
+  {% if low_stock %}
+  <div class="low-stock-banner pulse">
+    <i class="fas fa-exclamation-triangle"></i>
+    <span><strong>{{ low_stock|length }} items</strong> need reordering!</span>
+    <a href="#lowstock" style="margin-left:auto; color:var(--danger); font-weight:700; font-size:0.78rem;">View →</a>
+  </div>
+  {% endif %}
+
+  <!-- QUICK ACTIONS -->
+  <div style="display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; margin-bottom:16px;">
+    <a href="{{ url_for('store.issue_items') }}" class="btn btn-warning btn-sm"><i class="fas fa-paper-plane"></i> Issue Items</a>
+    <a href="{{ url_for('store.bills') }}" class="btn btn-secondary btn-sm"><i class="fas fa-receipt"></i> All Bills</a>
+    <a href="{{ url_for('store.bills') }}?filter=today" class="btn btn-secondary btn-sm"><i class="fas fa-calendar-day"></i> Today</a>
+    <a href="{{ url_for('store.bills') }}?filter=month" class="btn btn-secondary btn-sm"><i class="fas fa-calendar-alt"></i> Monthly</a>
+  </div>
+
+  <div class="section-title"><i class="fas fa-boxes"></i> All Inventory</div>
+  {% for item in items %}
+  <div class="item-card">
+    <div style="display:flex; align-items:flex-start; justify-content:space-between;">
+      <div style="flex:1;">
+        <div style="font-weight:700; font-size:1rem; font-family:'Outfit',sans-serif;">{{ item.name }}</div>
+        <div style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">
+          Unit Price: <strong style="color:var(--primary);">Rs. {{ '{:,.2f}'.format(item.unit_price) }}</strong>
+        </div>
+      </div>
+      <a href="{{ url_for('store.edit_item', item_id=item._id|string) }}" class="btn btn-secondary btn-sm"><i class="fas fa-edit"></i></a>
+    </div>
+    <div class="stock-meters">
+      <div class="stock-meter">
+        <span class="val" style="color:{% if item.qty <= item.reorder_level %}var(--danger){% elif item.qty <= item.reorder_level * 2 %}var(--warning){% else %}var(--success){% endif %};">{{ item.qty }}</span>
+        <span class="lbl">In Stock</span>
+      </div>
+      <div class="stock-meter">
+        <span class="val" style="color:var(--warning);">{{ item.reorder_level }}</span>
+        <span class="lbl">Reorder At</span>
+      </div>
+      <div class="stock-meter">
+        <span class="val" style="color:var(--blue);">{{ item.max_order_level }}</span>
+        <span class="lbl">Max Level</span>
+      </div>
+    </div>
+    {% set pct = [(item.qty / item.max_order_level * 100)|int, 100]|min if item.max_order_level > 0 else 0 %}
+    <div class="stock-bar">
+      <div class="stock-bar-fill" style="width:{{ pct }}%; background:{% if pct < 20 %}var(--danger){% elif pct < 50 %}var(--warning){% else %}var(--success){% endif %};"></div>
+    </div>
+    {% if item.qty <= item.reorder_level %}
+    <div style="font-size:0.72rem; color:var(--danger); margin-top:6px; font-weight:600;">⚠️ Low Stock — Reorder Required!</div>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="card" style="text-align:center; padding:40px;">
+    <div style="font-size:3rem; margin-bottom:12px;">📦</div>
+    <p style="color:var(--text-muted);">No items yet. Add your first item!</p>
+    <a href="{{ url_for('store.add_item') }}" class="btn btn-primary" style="margin-top:12px;">Add First Item</a>
+  </div>
+  {% endfor %}
+
+  {% if low_stock %}
+  <div id="lowstock" style="margin-top:8px;">
+    <div class="section-title" style="color:var(--danger);"><i class="fas fa-exclamation-triangle"></i> Low Stock Items</div>
+    {% for item in low_stock %}
+    <div class="card" style="border-left:4px solid var(--danger); padding:12px 14px; margin-bottom:8px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <div style="font-weight:700; font-family:'Outfit',sans-serif;">{{ item.name }}</div>
+          <div style="font-size:0.78rem; color:var(--danger);">Only <strong>{{ item.qty }}</strong> left (Reorder at {{ item.reorder_level }})</div>
+        </div>
+        <span class="badge badge-danger">REORDER</span>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

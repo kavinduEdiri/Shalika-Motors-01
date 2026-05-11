@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Generate Bill - Repair{% endblock %}
+{% block content %}
+<div class="animate-in">
+  <div class="page-header">
+    <a href="{{ url_for('repair.index') }}" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i></a>
+    <h2 class="page-title">Repair <span>Bill</span></h2>
+    <div style="width:40px;"></div>
+  </div>
+
+  <div class="bill-wrap">
+    <div class="bill-header">
+      <div style="font-size:1.5rem; font-weight:700; font-family:'Rajdhani',sans-serif; color:var(--primary);">SHALIKA MOTORS</div>
+      <div style="font-size:0.75rem; color:var(--text-muted);">Repair Invoice</div>
+      <div style="font-size:0.8rem; color:var(--text-muted); margin-top:6px;">{{ repair.created_at.strftime('%d %b %Y') if repair.created_at else '' }}</div>
+    </div>
+
+    <div class="bill-row">
+      <span style="color:var(--text-muted);">Vehicle No:</span>
+      <span style="font-weight:700;">{{ repair.vehicle_no }}</span>
+    </div>
+    <div class="bill-row">
+      <span style="color:var(--text-muted);">Vehicle Type:</span>
+      <span>{{ repair.vehicle_type }}</span>
+    </div>
+    <div class="bill-row">
+      <span style="color:var(--text-muted);">Owner:</span>
+      <span>{{ repair.owner_name }}</span>
+    </div>
+    <div class="bill-row">
+      <span style="color:var(--text-muted);">Mechanic:</span>
+      <span>{{ repair.mechanic or 'N/A' }}</span>
+    </div>
+
+    {% if repair.store_items_used %}
+    <div style="margin:12px 0; padding:12px 0; border-top:1px dashed var(--border); border-bottom:1px dashed var(--border);">
+      <div style="font-size:0.75rem; color:var(--text-muted); text-transform:uppercase; margin-bottom:8px;">Parts Used</div>
+      {% for item in repair.store_items_used %}
+      <div class="bill-row">
+        <span>{{ item.name }} × {{ item.qty }}</span>
+        <span>Rs. {{ '{:,.2f}'.format(item.subtotal) }}</span>
+      </div>
+      {% endfor %}
+      <div class="bill-row" style="font-weight:700;">
+        <span>Parts Sub-total</span>
+        <span>Rs. {{ '{:,.2f}'.format(items_total) }}</span>
+      </div>
+    </div>
+    {% endif %}
+
+    <form method="POST">
+      <div class="form-group" style="margin-top:12px;">
+        <label class="form-label">Service Charge (Rs.)</label>
+        <input type="number" name="service_charge" id="serviceCharge" class="form-control"
+          placeholder="Enter service charge" step="0.01" min="0" value="0" oninput="calcTotal()">
+      </div>
+
+      <div style="margin:12px 0; padding:12px 0; border-top:1px dashed var(--border);">
+        <div class="bill-row">
+          <span style="color:var(--text-muted);">Parts Total:</span>
+          <span>Rs. {{ '{:,.2f}'.format(items_total) }}</span>
+        </div>
+        <div class="bill-row">
+          <span style="color:var(--text-muted);">Service Charge:</span>
+          <span id="svcDisplay">Rs. 0.00</span>
+        </div>
+      </div>
+      <div class="bill-total">
+        <span>TOTAL</span>
+        <span id="totalDisplay">Rs. {{ '{:,.2f}'.format(items_total) }}</span>
+      </div>
+
+      <button type="submit" class="btn btn-success btn-block btn-lg" style="color:#000; margin-top:16px;">
+        <i class="fas fa-receipt"></i> Complete & Generate Bill
+      </button>
+    </form>
+  </div>
+</div>
+<script>
+const itemsTotal = {{ items_total }};
+function calcTotal() {
+  const svc = parseFloat(document.getElementById('serviceCharge').value || 0);
+  document.getElementById('svcDisplay').textContent = 'Rs. ' + svc.toFixed(2);
+  document.getElementById('totalDisplay').textContent = 'Rs. ' + (itemsTotal + svc).toFixed(2);
+}
+</script>
+{% endblock %}

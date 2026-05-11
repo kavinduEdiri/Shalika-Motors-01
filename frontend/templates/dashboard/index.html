@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - Shalika Motors{% endblock %}
+{% block content %}
+<div class="animate-in">
+
+  <!-- GREETING -->
+  <div style="margin-bottom:14px;">
+    <p style="font-size:0.8rem; color:var(--text-muted); font-weight:500;">Good day 👋</p>
+    <h2 style="font-size:1.5rem; font-family:'Outfit',sans-serif; font-weight:800;">{{ current_user.name }}</h2>
+  </div>
+
+  <!-- REVENUE BANNER -->
+  <div class="revenue-banner">
+    <div class="label">Today's Total Revenue</div>
+    <div class="amount">Rs. {{ '{:,.2f}'.format(stats.today_revenue) }}</div>
+    <div class="date">{{ now.strftime('%A, %d %B %Y') }}</div>
+  </div>
+
+  <!-- STATS -->
+  <div class="section-title"><i class="fas fa-tachometer-alt"></i> Overview</div>
+  <div class="stats-grid">
+    <div class="stat-card orange">
+      <span class="stat-icon">📦</span>
+      <span class="stat-value">{{ stats.store_items }}</span>
+      <span class="stat-label">Store Items</span>
+    </div>
+    <div class="stat-card red">
+      <span class="stat-icon">⚠️</span>
+      <span class="stat-value">{{ stats.low_stock }}</span>
+      <span class="stat-label">Low Stock</span>
+    </div>
+    <div class="stat-card blue">
+      <span class="stat-icon">🔧</span>
+      <span class="stat-value">{{ stats.repair_queue }}</span>
+      <span class="stat-label">In Repair</span>
+    </div>
+    <div class="stat-card green">
+      <span class="stat-icon">🚗</span>
+      <span class="stat-value">{{ stats.service_queue }}</span>
+      <span class="stat-label">In Service</span>
+    </div>
+    <div class="stat-card purple">
+      <span class="stat-icon">⚡</span>
+      <span class="stat-value">{{ stats.ev_queue }}</span>
+      <span class="stat-label">EV Charging</span>
+    </div>
+    <div class="stat-card yellow">
+      <span class="stat-icon">👥</span>
+      <span class="stat-value">{{ stats.employees }}</span>
+      <span class="stat-label">Employees</span>
+    </div>
+  </div>
+
+  <!-- QUICK ACTIONS -->
+  <div class="section-title"><i class="fas fa-bolt"></i> Quick Actions</div>
+  <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:16px;">
+    <a href="{{ url_for('repair.add_vehicle') }}" class="btn btn-primary"><i class="fas fa-plus"></i> Add Repair</a>
+    <a href="{{ url_for('service.add_vehicle') }}" class="btn btn-success"><i class="fas fa-plus"></i> Add Service</a>
+    <a href="{{ url_for('ev.add_vehicle') }}" class="btn btn-purple"><i class="fas fa-bolt"></i> EV Charge</a>
+    <a href="{{ url_for('store.issue_items') }}" class="btn btn-warning"><i class="fas fa-box"></i> Issue Items</a>
+  </div>
+
+  <!-- ALL MODULES -->
+  <div class="section-title"><i class="fas fa-th-large"></i> All Modules</div>
+  <div class="module-grid">
+    <a href="{{ url_for('store.index') }}" class="module-card orange">
+      <span class="icon">🏪</span>
+      <div class="title">Store</div>
+      <div class="desc">Inventory Management</div>
+    </a>
+    <a href="{{ url_for('repair.index') }}" class="module-card blue">
+      <span class="icon">🔧</span>
+      <div class="title">Repair</div>
+      <div class="desc">Repair Center</div>
+    </a>
+    <a href="{{ url_for('service.index') }}" class="module-card green">
+      <span class="icon">🚗</span>
+      <div class="title">Service</div>
+      <div class="desc">Service Center</div>
+    </a>
+    <a href="{{ url_for('ev.index') }}" class="module-card purple">
+      <span class="icon">⚡</span>
+      <div class="title">EV Charging</div>
+      <div class="desc">Electric Vehicles</div>
+    </a>
+    <a href="{{ url_for('payroll.index') }}" class="module-card yellow">
+      <span class="icon">👥</span>
+      <div class="title">Payroll</div>
+      <div class="desc">Staff & Salary</div>
+    </a>
+    {% if current_user.is_super_admin() %}
+    <a href="{{ url_for('revenue.index') }}" class="module-card teal">
+      <span class="icon">📊</span>
+      <div class="title">Revenue</div>
+      <div class="desc">Collections</div>
+    </a>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

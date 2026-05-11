@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Add to Repair - Shalika Motors{% endblock %}
+{% block content %}
+<div class="animate-in">
+  <div class="page-header">
+    <a href="{{ url_for('repair.index') }}" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i></a>
+    <h2 class="page-title">Add to <span>Repair</span></h2>
+    <div style="width:40px;"></div>
+  </div>
+  <div class="card">
+    <form method="POST">
+      <div class="form-group">
+        <label class="form-label">Vehicle Number</label>
+        <input type="text" name="vehicle_no" class="form-control" placeholder="e.g. AB-1234" required style="text-transform:uppercase;">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Vehicle Type</label>
+        <select name="vehicle_type" class="form-control" required>
+          <option value="">Select Type</option>
+          <option>Bike</option>
+          <option>Car</option>
+          <option>Three Wheeler</option>
+          <option>Van</option>
+          <option>Truck</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Owner Name</label>
+        <input type="text" name="owner_name" class="form-control" placeholder="Owner's full name" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Owner Phone</label>
+        <input type="tel" name="owner_phone" class="form-control" placeholder="0771234567">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Issue Description</label>
+        <textarea name="issue_description" class="form-control" rows="3" placeholder="Describe the repair issue..." required></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Assign Mechanic</label>
+        <select name="mechanic" class="form-control">
+          <option value="">Unassigned</option>
+          {% for mechanic in mechanics %}
+          <option value="{{ mechanic.name }}">{{ mechanic.name }} - {{ mechanic.role }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block btn-lg">
+        <i class="fas fa-plus"></i> Add to Repair Queue
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

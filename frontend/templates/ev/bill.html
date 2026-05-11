@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}EV Charging Bill{% endblock %}
+{% block content %}
+<div class="animate-in">
+  <div class="page-header">
+    <a href="{{ url_for('ev.index') }}" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i></a>
+    <h2 class="page-title">EV <span style="color:#d500f9;">Bill</span></h2>
+    <div style="width:40px;"></div>
+  </div>
+  <div class="bill-wrap">
+    <div class="bill-header">
+      <div style="font-size:1.5rem; font-weight:700; font-family:'Rajdhani',sans-serif; color:var(--primary);">SHALIKA MOTORS</div>
+      <div style="font-size:0.75rem; color:var(--text-muted);">EV Charging Invoice</div>
+      <div style="font-size:0.8rem; color:var(--text-muted); margin-top:6px;">{{ session.created_at.strftime('%d %b %Y') if session.created_at else '' }}</div>
+    </div>
+    <div class="bill-row"><span style="color:var(--text-muted);">Vehicle No:</span><span style="font-weight:700;">{{ session.vehicle_no }}</span></div>
+    <div class="bill-row"><span style="color:var(--text-muted);">Vehicle Type:</span><span>{{ session.vehicle_type }}</span></div>
+    <div class="bill-row"><span style="color:var(--text-muted);">Owner:</span><span>{{ session.owner_name }}</span></div>
+    <div class="bill-row"><span style="color:var(--text-muted);">Rate:</span><span>Rs. {{ session.price_per_unit }} / kWh</span></div>
+    <div class="bill-row"><span style="color:var(--text-muted);">Requested:</span><span>{{ session.units_requested }} kWh</span></div>
+    <div style="margin:12px 0; padding:12px 0; border-top:1px dashed var(--border);">
+      <form method="POST">
+        <div class="form-group">
+          <label class="form-label">Actual Units Delivered (kWh)</label>
+          <input type="number" name="actual_units" id="actualUnits" class="form-control"
+            value="{{ session.units_requested }}" step="0.1" min="0" oninput="calcTotal()">
+        </div>
+        <div class="bill-row" style="margin-top:8px;">
+          <span style="color:var(--text-muted);">Rate:</span><span>Rs. {{ session.price_per_unit }} / kWh</span>
+        </div>
+        <div class="bill-total">
+          <span>TOTAL</span>
+          <span id="totalDisplay" style="color:#d500f9;">Rs. {{ '{:,.2f}'.format(session.units_requested * session.price_per_unit) }}</span>
+        </div>
+        <button type="submit" class="btn btn-block btn-lg" style="background:#d500f9; color:#fff; margin-top:16px;">
+          <i class="fas fa-bolt"></i> Complete & Generate Bill
+        </button>
+      </form>
+    </div>
+  </div>
+</div>
+<script>
+const rate = {{ session.price_per_unit }};
+function calcTotal() {
+  const units = parseFloat(document.getElementById('actualUnits').value || 0);
+  document.getElementById('totalDisplay').textContent = 'Rs. ' + (units * rate).toFixed(2);
+}
+</script>
+{% endblock %}

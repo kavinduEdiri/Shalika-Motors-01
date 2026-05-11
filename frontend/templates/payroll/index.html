@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block title %}Payroll - Shalika Motors{% endblock %}
+{% block content %}
+<div class="animate-in">
+  <div class="page-header">
+    <div>
+      <h2 class="page-title">👥 <span>Staff & Payroll</span></h2>
+      <p style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">{{ employees|length }} active employees</p>
+    </div>
+    <a href="{{ url_for('payroll.add_employee') }}" class="btn btn-warning btn-sm"><i class="fas fa-user-plus"></i> Add</a>
+  </div>
+
+  <!-- TODAY BANNER -->
+  <div style="background:linear-gradient(135deg, #1e40af, #3b82f6); border-radius:var(--radius); padding:16px 20px; color:#fff; margin-bottom:16px; box-shadow:0 6px 20px rgba(30,64,175,0.25);">
+    <div style="font-size:0.72rem; opacity:0.8; text-transform:uppercase; letter-spacing:1px; font-weight:600;">Today's Attendance</div>
+    <div style="font-size:1.2rem; font-weight:800; font-family:'Outfit',sans-serif; margin-top:4px;">{{ today.strftime('%A, %d %B %Y') }}</div>
+  </div>
+
+  <div class="section-title"><i class="fas fa-id-card"></i> Employees</div>
+  {% for emp in employees %}
+  {% set att = attendances.get(emp._id|string) %}
+  <div class="emp-card">
+    <div class="emp-avatar">{{ emp.name[0].upper() }}</div>
+    <div class="emp-info">
+      <div class="emp-name">{{ emp.name }}</div>
+      <div class="emp-role">{{ emp.role.replace('_',' ').title() }}</div>
+      <div style="font-size:0.72rem; margin-top:3px;">
+        Basic: <span style="color:var(--warning); font-weight:700;">Rs. {{ '{:,.0f}'.format(emp.basic_salary) }}</span>
+      </div>
+      <div style="margin-top:5px;">
+        {% if att %}
+          {% if att.day_start and att.day_end %}
+            <span class="att-dot in"></span><span style="font-size:0.72rem; color:var(--success); font-weight:600;">{{ att.day_start }} – {{ att.day_end }}</span>
+          {% elif att.day_start %}
+            <span class="att-dot partial"></span><span style="font-size:0.72rem; color:var(--warning); font-weight:600;">Started {{ att.day_start }} (active)</span>
+          {% endif %}
+        {% else %}
+          <span class="att-dot out"></span><span style="font-size:0.72rem; color:var(--text-muted);">Not checked in</span>
+        {% endif %}
+      </div>
+    </div>
+    <div style="display:flex; flex-direction:column; gap:6px; align-items:flex-end;">
+      {% if not att %}
+      <form method="POST" action="{{ url_for('payroll.mark_attendance', employee_id=emp._id|string) }}">
+        <input type="hidden" name="action" value="start">
+        <button type="submit" class="btn btn-success btn-sm"><i class="fas fa-sign-in-alt"></i> Day In</button>
+      </form>
+      {% elif att and not att.day_end %}
+      <form method="POST" action="{{ url_for('payroll.mark_attendance', employee_id=emp._id|string) }}">
+        <input type="hidden" name="action" value="end">
+        <button type="submit" class="btn btn-warning btn-sm"><i class="fas fa-sign-out-alt"></i> Day Out</button>
+      </form>
+      {% else %}
+      <span class="badge badge-completed">Completed</span>
+      {% endif %}
+      <a href="{{ url_for('payroll.salary_sheet', employee_id=emp._id|string) }}" class="btn btn-secondary btn-sm"><i class="fas fa-file-invoice-dollar"></i> Salary</a>
+    </div>
+  </div>
+  {% else %}
+  <div class="card" style="text-align:center; padding:40px;">
+    <div style="font-size:3rem; margin-bottom:10px;">👤</div>
+    <p style="color:var(--text-muted);">No employees added yet.</p>
+    <a href="{{ url_for('payroll.add_employee') }}" class="btn btn-warning" style="margin-top:12px;">Add First Employee</a>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

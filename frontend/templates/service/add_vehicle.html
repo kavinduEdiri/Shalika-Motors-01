@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Add to Service{% endblock %}
+{% block content %}
+<div class="animate-in">
+  <div class="page-header">
+    <a href="{{ url_for('service.index') }}" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i></a>
+    <h2 class="page-title">Add to <span>Service</span></h2>
+    <div style="width:40px;"></div>
+  </div>
+  <div class="card">
+    <form method="POST">
+      <div class="form-group">
+        <label class="form-label">Vehicle Number</label>
+        <input type="text" name="vehicle_no" class="form-control" placeholder="e.g. AB-1234" required style="text-transform:uppercase;">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Vehicle Type</label>
+        <select name="vehicle_type" class="form-control" required>
+          <option value="">Select Type</option>
+          <option>Bike</option>
+          <option>Car</option>
+          <option>Three Wheeler</option>
+          <option>Van</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Owner Name</label>
+        <input type="text" name="owner_name" class="form-control" placeholder="Owner's full name" required>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Owner Phone</label>
+        <input type="tel" name="owner_phone" class="form-control" placeholder="0771234567">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Service Type</label>
+        <select name="service_type_id" class="form-control" required onchange="showPrice(this)">
+          <option value="">Select Service</option>
+          {% for st in service_types %}
+          <option value="{{ st._id }}" data-price="{{ st.price }}">{{ st.name }} ({{ st.category }}) - Rs.{{ st.price }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div id="priceTag" style="display:none; background:rgba(0,230,118,0.1); border:1px solid var(--success); border-radius:8px; padding:10px 14px; margin-bottom:14px;">
+        <span style="color:var(--success); font-weight:700; font-size:0.85rem;">Service Price: <span id="priceVal"></span></span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Assign Mechanic</label>
+        <select name="mechanic" class="form-control">
+          <option value="">Unassigned</option>
+          {% for mechanic in mechanics %}
+          <option value="{{ mechanic.name }}">{{ mechanic.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary btn-block btn-lg">
+        <i class="fas fa-plus"></i> Add to Service Queue
+      </button>
+    </form>
+  </div>
+</div>
+<script>
+function showPrice(sel) {
+  const opt = sel.options[sel.selectedIndex];
+  const price = opt.dataset.price;
+  if (price) {
+    document.getElementById('priceTag').style.display = 'block';
+    document.getElementById('priceVal').textContent = 'Rs. ' + parseFloat(price).toFixed(2);
+  }
+}
+</script>
+{% endblock %}

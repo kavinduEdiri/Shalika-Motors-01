@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#ffffff">
+  <title>{% block title %}Shalika Motors{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css') }}">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+{% if current_user.is_authenticated %}
+<nav class="top-nav">
+  <div class="nav-brand">
+    <div class="nav-logo">⚙️</div>
+    <div>
+      <h1>Shalika <span>Motors</span></h1>
+      <p>Service Station</p>
+    </div>
+  </div>
+  <div class="nav-user">
+    {% if current_user.is_super_admin() %}<span class="badge-role">Super Admin</span>{% endif %}
+    <div class="nav-avatar">{{ current_user.name[0].upper() }}</div>
+    <a href="{{ url_for('auth.logout') }}" class="logout-btn"><i class="fas fa-sign-out-alt"></i></a>
+  </div>
+</nav>
+{% endif %}
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div style="{% if current_user.is_authenticated %}margin-top:var(--nav-h);{% endif %} padding:10px 16px 0;">
+  {% for category, message in messages %}
+  <div class="alert alert-{{ 'error' if category == 'error' else category }}">
+    <i class="fas fa-{% if category == 'success' %}check-circle{% elif category == 'error' %}exclamation-circle{% else %}info-circle{% endif %}"></i>
+    {{ message }}
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+{% if current_user.is_authenticated %}
+<div class="main-content">
+{% else %}
+<div>
+{% endif %}
+{% block content %}{% endblock %}
+</div>
+
+{% if current_user.is_authenticated %}
+<nav class="bottom-nav">
+  <a href="{{ url_for('dashboard.index') }}" class="{% if request.endpoint == 'dashboard.index' %}active{% endif %}">
+    <i class="fas fa-home"></i><span>Home</span>
+  </a>
+  <a href="{{ url_for('store.index') }}" class="{% if request.blueprint == 'store' %}active{% endif %}">
+    <i class="fas fa-warehouse"></i><span>Store</span>
+  </a>
+  <a href="{{ url_for('repair.index') }}" class="{% if request.blueprint == 'repair' %}active{% endif %}">
+    <i class="fas fa-tools"></i><span>Repair</span>
+  </a>
+  <a href="{{ url_for('service.index') }}" class="{% if request.blueprint == 'service' %}active{% endif %}">
+    <i class="fas fa-car-side"></i><span>Service</span>
+  </a>
+  <a href="{{ url_for('ev.index') }}" class="{% if request.blueprint == 'ev' %}active{% endif %}">
+    <i class="fas fa-bolt"></i><span>EV</span>
+  </a>
+  <a href="{{ url_for('payroll.index') }}" class="{% if request.blueprint == 'payroll' %}active{% endif %}">
+    <i class="fas fa-users"></i><span>Staff</span>
+  </a>
+  {% if current_user.is_super_admin() %}
+  <a href="{{ url_for('revenue.index') }}" class="{% if request.blueprint == 'revenue' %}active{% endif %}">
+    <i class="fas fa-chart-line"></i><span>Revenue</span>
+  </a>
+  {% endif %}
+</nav>
+{% endif %}
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>
