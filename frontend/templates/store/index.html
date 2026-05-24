@@ -20,6 +20,7 @@
 
   <!-- QUICK ACTIONS -->
   <div style="display:flex; gap:8px; overflow-x:auto; padding-bottom:8px; margin-bottom:16px;">
+    <a href="{{ url_for('store.scanner') }}" class="btn btn-primary btn-sm"><i class="fas fa-barcode"></i> Scan Barcode</a>
     <a href="{{ url_for('store.issue_items') }}" class="btn btn-warning btn-sm"><i class="fas fa-paper-plane"></i> Issue Items</a>
     <a href="{{ url_for('store.bills') }}" class="btn btn-secondary btn-sm"><i class="fas fa-receipt"></i> All Bills</a>
     <a href="{{ url_for('store.bills') }}?filter=today" class="btn btn-secondary btn-sm"><i class="fas fa-calendar-day"></i> Today</a>
@@ -35,8 +36,18 @@
         <div style="font-size:0.82rem; color:var(--text-muted); margin-top:2px;">
           Unit Price: <strong style="color:var(--primary);">Rs. {{ '{:,.2f}'.format(item.unit_price) }}</strong>
         </div>
+        {% if item.barcode %}
+        <div style="font-size:0.72rem; color:var(--text-muted); margin-top:2px; font-family:monospace;">
+          <i class="fas fa-barcode" style="margin-right:4px;"></i>{{ item.barcode }}
+        </div>
+        {% endif %}
       </div>
-      <a href="{{ url_for('store.edit_item', item_id=item._id|string) }}" class="btn btn-secondary btn-sm"><i class="fas fa-edit"></i></a>
+      <div style="display:flex; gap:6px; align-items:center;">
+        {% if item.barcode %}
+        <a href="{{ url_for('store.scanner') }}?show={{ item._id|string }}" class="btn btn-secondary btn-sm" title="View Barcode"><i class="fas fa-barcode"></i></a>
+        {% endif %}
+        <a href="{{ url_for('store.edit_item', item_id=item._id|string) }}" class="btn btn-secondary btn-sm"><i class="fas fa-edit"></i></a>
+      </div>
     </div>
     <div class="stock-meters">
       <div class="stock-meter">

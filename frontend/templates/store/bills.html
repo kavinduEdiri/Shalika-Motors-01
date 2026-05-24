@@ -35,8 +35,13 @@
           {{ bill.created_at.strftime('%d %b %Y  %I:%M %p') if bill.created_at else '' }}
         </div>
       </div>
-      <div style="font-size:1.1rem; font-weight:700; color:var(--primary); font-family:'Rajdhani',sans-serif;">
-        Rs. {{ '{:,.2f}'.format(bill.total_amount) }}
+      <div style="display:flex; gap:6px; align-items:center;">
+        <div style="font-size:1.1rem; font-weight:700; color:var(--primary); font-family:'Rajdhani',sans-serif;">
+          Rs. {{ '{:,.2f}'.format(bill.total_amount) }}
+        </div>
+        <a href="{{ url_for('store.view_bill', bill_id=bill._id|string) }}" class="btn btn-secondary btn-sm" title="View & Print">
+          <i class="fas fa-print"></i>
+        </a>
       </div>
     </div>
     <div style="font-size:0.8rem; color:var(--text-muted);">

@@ -5,7 +5,7 @@
   <div class="page-header">
     <a href="{{ url_for('store.index') }}" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i></a>
     <h2 class="page-title">Issue <span>Items</span></h2>
-    <div style="width:40px;"></div>
+    <a href="{{ url_for('store.scanner') }}" class="btn btn-primary btn-sm"><i class="fas fa-barcode"></i> Scan</a>
   </div>
 
   <div class="card">
@@ -59,7 +59,6 @@
     function updatePrice(sel) {
       const row = sel.closest('.item-row');
       const opt = sel.options[sel.selectedIndex];
-      const price = parseFloat(opt.dataset.price || 0);
       const stock = parseInt(opt.dataset.stock || 0);
       const qtyInput = row.querySelector('input[name="qty[]"]');
       qtyInput.max = stock;
